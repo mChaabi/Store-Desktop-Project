@@ -1,47 +1,48 @@
-import { useState } from "react";
-import Products from "./pages/Products";
-import Categories from "./pages/Categories";
-import Dashboard from "./pages/Dashboard";
-import Pos from "./pages/Pos";
+import { useState } from 'react';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import LoginPage from './auth/LoginPage';
+import Layout from './components/Layout';
+import Toasts from './components/Toasts';
+import { useStockLive } from './hooks/useStockLive';
+import InventoryPage from './features/inventory/InventoryPage';
+import ActivityPage from './features/activity/ActivityPage';
+import PosPage from './features/pos/PosPage';
+import ProductsPage from './features/products/ProductsPage';
+import CategoriesPage from './features/categories/CategoriesPage';
+import DashboardPage from './features/dashboard/DashboardPage';
 
-export default function App() {
-  const [page, setPage] = useState("products");
+const PAGES = [
+  { id: 'inventory', label: 'Inventory', view: InventoryPage },
+  { id: 'activity', label: 'Activity', view: ActivityPage },
+  { id: 'pos', label: 'In-store sale', view: PosPage },
+  { id: 'products', label: 'Products', view: ProductsPage },
+  { id: 'categories', label: 'Categories', view: CategoriesPage },
+  { id: 'dashboard', label: 'Dashboard', view: DashboardPage }
+];
 
-  const navBtn = (id, label) => (
-    <button
-      onClick={() => setPage(id)}
-      style={{
-        width: "100%",
-        textAlign: "left",
-        padding: "12px 16px",
-        borderRadius: 8,
-        border: "none",
-        cursor: "pointer",
-        background: page === id ? "#c9a24b" : "transparent",
-        color: page === id ? "#0b0b0c" : "#d1d5db",
-        fontWeight: page === id ? "bold" : "normal",
-      }}
-    >
-      {label}
-    </button>
-  );
+function Shell() {
+  const { user } = useAuth();
+  const [page, setPage] = useState('inventory');
+  const [toasts, setToasts] = useState([]);
+
+  const live = useStockLive(e => {
+    if (e.source === 'DESKTOP') return;                  // this app made that change itself
+    const id = Date.now() + Math.random();
+    setToasts(list => [...list.slice(-3), { id, e }]);
+    setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), 7000);
+  });
+
+  if (!user) return <LoginPage />;
+  const Page = PAGES.find(p => p.id === page).view;
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "#0b0b0c", color: "#fff", fontFamily: "sans-serif" }}>
-      <aside style={{ width: 220, background: "#141416", padding: 20, borderRight: "1px solid #26262a", display: "flex", flexDirection: "column", gap: 8 }}>
-        <h2 style={{ color: "#c9a24b", margin: "0 0 20px" }}>VELOURA</h2>
-        {navBtn("dashboard", "Dashboard")}
-        {navBtn("products", "Products & Stock")}
-        {navBtn("categories", "Categories")}
-        {navBtn("pos", "In-Store POS")}
-      </aside>
-
-      <main style={{ flex: 1, padding: 28 }}>
-        {page === "products" && <Products />}
-        {page === "categories" && <Categories />}
-        {page === "dashboard" && <Dashboard />}
-        {page === "pos" && <Pos />}
-      </main>
-    </div>
+    <Layout pages={PAGES} page={page} onPage={setPage} live={live}>
+      <Page />
+      <Toasts items={toasts} />
+    </Layout>
   );
+}
+
+export default function App() {
+  return <AuthProvider><Shell /></AuthProvider>;
 }

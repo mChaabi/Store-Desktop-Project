@@ -1,0 +1,1 @@
+export const BASE_URL = 'http://localhost:8080';   // used for product photos; keep it equal to the address in electron/main.cjs
